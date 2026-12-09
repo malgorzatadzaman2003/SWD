@@ -1,0 +1,638 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[polish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[shortlabels]{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{lkDark}{HTML}{23373B}
+\definecolor{lkAccent}{HTML}{EB811B}
+\definecolor{lkGrey}{HTML}{A7B0B3}
+
+\titleformat{\section}{\large\bfseries\color{lkDark}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{lkDark}}{\thesubsection.}{0.5em}{}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\captionsetup{font=small, labelfont={bf,color=lkDark}}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+{\LARGE\bfseries\color{lkDark} Lokum: metody, narzędzia i~prototyp}\par
+\smallskip
+{\large Zadanie 2. Wybór mieszkania na studia}\par
+\medskip
+Systemy Wspomagania Decyzji, 2026/2027\\
+Jerzy Czarnecki, Maciej Sosnowski, Małgorzata Dżaman
+
+\medskip
+Uruchomienie:
+\code{uv sync} oraz \code{uv run streamlit run app.py}.
+
+% ============================================================
+\section{Wybór metod}
+
+\subsection{Metody i~uzasadnienie}
+
+Student wybiera jedną z~kilkunastu ofert na podstawie kilku kryteriów, które
+są ze sobą sprzeczne: tańsze mieszkania leżą dalej od kampusu, większe
+są droższe. Żadna oferta nie wygrywa we wszystkim, więc potrzebna jest
+metoda wielokryterialna, która zamieni preferencje studenta na wagi
+i~złoży kryteria w~jeden wynik.
+
+\begin{tabularx}{\textwidth}{@{}l L L@{}}
+  \toprule
+  \textbf{Metoda} & \textbf{Rola w~systemie} & \textbf{Dlaczego ta} \\
+  \midrule
+  AHP & Wagi kryteriów z~porównań parami w~skali Saaty'ego 1--9.
+      & Łatwiej odpowiedzieć „cena jest umiarkowanie ważniejsza od dojazdu”
+        niż podać wagę 0,59. Współczynnik spójności CR wyłapuje
+        sprzeczne odpowiedzi. \\
+  \addlinespace
+  TOPSIS & Główny ranking: bliskość oferty do idealnej i~odległość od
+           najgorszej.
+      & Wynik w~skali 0--1 da się łatwo wytłumaczyć („oferta jest w~62\%
+        drogi od najgorszej do idealnej”). Metoda nie wymaga ręcznie
+        ustalanych progów użyteczności. \\
+  \addlinespace
+  SAW & Ranking kontrolny: suma ważonych użyteczności.
+      & Najprostsza metoda addytywna. Gdy TOPSIS i~SAW się różnią, wybór
+        jest bliski remisu i~system to sygnalizuje. \\
+  \addlinespace
+  Pareto & Oznaczenie ofert zdominowanych.
+      & Oferta zdominowana nie powinna być wybrana przy żadnych wagach.
+        Pareto nie zależy od preferencji. \\
+  \addlinespace
+  Wald, Hurwicz, Savage & Wybór przy niepewności co do czynszu
+        i~dojazdu (scenariusze bez prawdopodobieństw).
+      & Student nie zna rozkładu podwyżek ani korków, a~może określić,
+        czy woli grać ostrożnie (Wald), czy optymistycznie (Hurwicz). \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Adekwatność do problemu}
+
+\begin{itemize}
+  \item Liczba wariantów jest mała (kilka--kilkadziesiąt ofert), a~kryteriów
+        cztery, więc 6 porównań parami w~AHP to realny wysiłek dla
+        użytkownika.
+  \item Kryteria są mierzalne (zł, minuty, m$^2$) albo oceniane na krótkiej
+        skali (stan 1--5), więc pasują do metod opartych na macierzy
+        decyzyjnej.
+  \item Decyzja jest jednorazowa i~indywidualna. Nie potrzeba metod
+        grupowych ani optymalizacji ciągłej.
+  \item Dane są niepewne (czynsz bywa negocjowany, dojazd zależy od pory),
+        dlatego obok rankingu są scenariusze i~analiza wrażliwości.
+\end{itemize}
+
+\subsection{Kryteria, preferencje i~ograniczenia w~modelu}
+
+\begin{tabularx}{\textwidth}{@{}l l l L@{}}
+  \toprule
+  \textbf{Kryterium} & \textbf{Jednostka} & \textbf{Kierunek} & \textbf{Użyteczność w~SAW} \\
+  \midrule
+  Cena (czynsz z~opłatami) & zł/mies. & min & $1 - \min(p/B,\,1)$, $B$ -- budżet \\
+  Dojazd na kampus o~8:00  & min      & min & $1 - \min(t/60,\,1)$ \\
+  Metraż                   & m$^2$    & max & $\min(a/40,\,1)$ \\
+  Stan mieszkania          & 1--5     & max & $(s-1)/4$ \\
+  \bottomrule
+\end{tabularx}
+
+\begin{itemize}
+  \item \textbf{Ograniczenia twarde} (budżet, najpóźniejszy termin startu
+        najmu) działają jako filtr przed rankingiem. Odrzucona oferta
+        dostaje widoczny powód (\emph{Budżet}, \emph{Termin}).
+  \item \textbf{Preferencje} to wagi: z~AHP albo z~suwaków 0--10
+        (z~gotowymi profilami: bazowy, oszczędny, dojazd). Wagi są zawsze
+        normalizowane do sumy 1.
+  \item W~TOPSIS kierunek kryterium decyduje, czy idealna jest wartość
+        najmniejsza (cena, dojazd), czy największa (metraż, stan).
+\end{itemize}
+
+Względem karty problemu z~Zadania 1 zrezygnowaliśmy z~kryterium „liczba
+współlokatorów”. Oferty demonstracyjne to całe mieszkania, więc kryterium
+miałoby wszędzie tę samą wartość. Wróci, gdy dane obejmą pokoje.
+
+% ============================================================
+\section{Proces decyzyjny}
+
+\subsection{Przypadek użycia}
+
+\textbf{Kto:} student pierwszego roku lub student zmieniający mieszkanie,
+\textbf{kiedy:} kilka tygodni przed początkiem semestru, gdy ma już listę
+kilku--kilkunastu ofert z~portali, \textbf{po co:} żeby wybrać ofertę, którą
+warto obejrzeć jako pierwszą i~na którą podpisze umowę, oraz wiedzieć,
+czy ten wybór jest pewny, czy na granicy remisu.
+
+\subsection{Schemat procesu}
+
+\begin{center}
+\begin{tikzpicture}[
+    font=\small,
+    node distance=0.45cm and 0.5cm,
+    pstep/.style={draw=lkDark, rounded corners=3pt, align=center,
+                 minimum width=2.75cm, minimum height=1.15cm, inner sep=3pt},
+    sys/.style={pstep, fill=lkDark, text=white},
+    usr/.style={pstep, draw=lkAccent, fill=lkAccent!12},
+    arr/.style={-{Stealth}, thick, lkDark}]
+
+  \node[usr] (s1) {1. Budżet\\i~termin};
+  \node[usr, right=of s1] (s2) {2. Porównania\\parami (AHP)};
+  \node[sys, right=of s2] (s3) {3. Wagi\\i~CR};
+  \node[sys, right=of s3] (s4) {4. Filtr\\ograniczeń};
+  \node[sys, right=of s4] (s5) {5. Ranking\\TOPSIS / SAW};
+
+  \node[sys, below=1.1cm of s5] (s6) {6. Uzasadnienie\\i~Pareto};
+  \node[sys, left=of s6] (s7) {7. Wrażliwość\\wag};
+  \node[sys, left=of s7] (s8) {8. Scenariusze\\niepewności};
+  \node[usr, left=of s8] (s9) {9. Ocena\\studenta};
+  \node[usr, left=of s9] (s10) {10. Wybór\\oferty};
+
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s3) -- (s4);
+  \draw[arr] (s4) -- (s5);
+  \draw[arr] (s5) -- (s6);
+  \draw[arr] (s6) -- (s7);
+  \draw[arr] (s7) -- (s8);
+  \draw[arr] (s8) -- (s9);
+  \draw[arr] (s9) -- (s10);
+  \draw[arr, dashed, lkAccent] (s3.north) to[bend right=35]
+      node[above, font=\footnotesize] {CR $\geq$ 0,1: popraw oceny} (s2.north);
+  \draw[arr, dashed, lkAccent] (s9.north) --
+      node[midway, right, font=\footnotesize, text=lkAccent!80!black] {zmiana wag lub danych} (s2.south);
+\end{tikzpicture}
+\end{center}
+
+{\footnotesize Kolor pomarańczowy: kroki studenta. Ciemny: kroki
+wykonywane przez system.}
+
+\subsection{Zakres automatyzacji i~rola decydenta}
+
+\begin{tabularx}{\textwidth}{@{}L L@{}}
+  \toprule
+  \textbf{System robi automatycznie} & \textbf{Robi student} \\
+  \midrule
+  odrzuca oferty poza budżetem i~terminem, podając powód
+    & podaje budżet, termin i~oferty (lub poprawia dane w~tabeli) \\
+  liczy wagi AHP i~sprawdza spójność ocen
+    & porównuje kryteria parami i~poprawia oceny przy niespójności \\
+  układa ranking, oznacza oferty zdominowane
+    & decyduje, czy ufa rankingowi, czy porównuje oferty ręcznie \\
+  pokazuje, przy jakich wagach zmienia się zwycięzca
+    & ocenia, czy jego preferencje są blisko punktu zmiany \\
+  liczy reguły Walda, Hurwicza i~Savage'a
+    & wybiera regułę zgodną ze swoim podejściem do ryzyka \\
+  \bottomrule
+\end{tabularx}
+
+System \textbf{wspomaga} decyzję, a~nie podejmuje jej. Nie zna kryteriów,
+których nie da się łatwo zmierzyć: wrażenia z~oglądania mieszkania,
+współlokatorów, sąsiedztwa. Ostatnie słowo należy do studenta, który
+traktuje ranking jako listę ofert do obejrzenia w~pierwszej kolejności.
+
+% ============================================================
+\section{Architektura i~narzędzia}
+
+\subsection{Zaktualizowana architektura}
+
+Architektura pozostała trzywarstwowa (dane, model, interfejs), jak
+w~Zadaniu 1. Zmieniło się to, że warstwa modelu ma teraz dwie metody
+rankingu i~osobne moduły analizy niepewności.
+
+\begin{center}
+\begin{tikzpicture}[
+    font=\small,
+    node distance=0.5cm and 0.55cm,
+    box/.style={draw=lkDark, rounded corners=3pt, align=center,
+                minimum width=3.0cm, minimum height=1.05cm, inner sep=3pt},
+    model/.style={box, fill=lkDark, text=white},
+    user/.style={box, draw=lkAccent, fill=lkAccent!12},
+    arr/.style={-{Stealth}, thick, lkDark},
+    layer/.style={draw=lkGrey, dashed, rounded corners=5pt, inner sep=6pt},
+    lbl/.style={font=\footnotesize\bfseries, text=lkGrey!60!black}]
+
+  % dane
+  \node[box] (csv) {\code{data/oferty.csv}\\{\footnotesize oferty demo}};
+  \node[box, right=of csv] (edit) {Edytor ofert\\{\footnotesize poprawki co-jeśli}};
+  \node[box, right=of edit] (scen) {\code{SCENARIOS}\\{\footnotesize zmiany ceny i~dojazdu}};
+
+  % model
+  \node[model, below=1.0cm of csv] (filtr) {\code{feasible}\\{\footnotesize budżet, termin}};
+  \node[model, right=of filtr] (rank) {\code{topsis} / \code{rank}\\{\footnotesize ranking, Pareto}};
+  \node[model, right=of rank] (sens) {\code{weight\_sensitivity}\\{\footnotesize \code{scenario\_matrix}}};
+  \node[model, below=0.5cm of filtr] (ahp) {\code{ahp\_weights}\\{\footnotesize wagi, CR}};
+  \node[model, below=0.5cm of sens] (rules) {\code{decision\_rules}\\{\footnotesize Wald, Hurwicz, Savage}};
+
+  % interfejs
+  \node[user, below=1.0cm of ahp] (pref) {Panel boczny\\{\footnotesize ograniczenia, wagi}};
+  \node[box] (ui) at (pref -| rank) {Widoki Streamlit\\{\footnotesize tabele, wykresy plotly}};
+  \node[user] (dec) at (pref -| sens) {Student\\{\footnotesize decyzja}};
+
+  \draw[arr] (csv) -- (filtr);
+  \draw[arr] (edit) -- (rank);
+  \draw[arr] (scen) -- (sens);
+  \draw[arr] (filtr) -- (rank);
+  \draw[arr] (rank) -- (sens);
+  \draw[arr] (sens) -- (rules);
+  \draw[arr] (ahp.east) -| node[pos=0.25, below, font=\footnotesize] {wagi} ($(rank.south)+(-0.6,0)$);
+  \draw[arr] (pref) -- (ahp);
+  \draw[arr] ($(rank.south)+(0.5,0)$) -- ($(ui.north)+(0.5,0)$);
+  \draw[arr] (rules.west) -| ($(ui.north east)+(-0.3,0)$);
+  \draw[arr] (ui) -- (dec);
+
+  \begin{scope}[on background layer]
+    \node[layer, fit=(csv)(edit)(scen)] (Ld) {};
+    \node[layer, fit=(filtr)(rank)(sens)(ahp)(rules)] (Lm) {};
+    \node[layer, fit=(pref)(ui)(dec)] (Li) {};
+  \end{scope}
+  \node[lbl, anchor=south east] at (Ld.north east) {dane};
+  \node[lbl, anchor=south east] at (Lm.north east) {model (\code{model.py})};
+  \node[lbl, anchor=north east] at (Li.south east) {interfejs (\code{app.py})};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Komponenty i~przepływ danych}
+
+\begin{tabularx}{\textwidth}{@{}l L L@{}}
+  \toprule
+  \textbf{Komponent} & \textbf{Funkcja} & \textbf{Wejście $\rightarrow$ wyjście} \\
+  \midrule
+  \code{load\_offers} & wczytanie ofert z~CSV & plik $\rightarrow$ lista ofert \\
+  \code{feasible}, \code{rejection\_reasons} & ograniczenia twarde
+     & oferty, budżet, termin $\rightarrow$ oferty dopuszczalne, powody odrzucenia \\
+  \code{ahp\_matrix}, \code{ahp\_weights} & wagi z~porównań
+     & 6 ocen $\rightarrow$ macierz $4\times4$, wagi, $\lambda_{\max}$, CR \\
+  \code{topsis}, \code{rank} & ranking & oferty, wagi $\rightarrow$ wyniki,
+     Pareto, składowe wyniku \\
+  \code{weight\_sensitivity} & wrażliwość wag & kryterium, metoda
+     $\rightarrow$ wyniki dla wag 0--100\%, punkty zmiany zwycięzcy \\
+  \code{scenario\_matrix}, \code{decision\_rules} & niepewność
+     & scenariusze $\rightarrow$ macierz wypłat, reguły decyzyjne \\
+  \code{app.py} & interfejs & parametry od studenta $\rightarrow$ widoki
+     i~rekomendacja \\
+  \bottomrule
+\end{tabularx}
+
+Model jest czystym modułem Pythona bez zależności od interfejsu, więc
+testy jednostkowe sprawdzają go bez uruchamiania Streamlit.
+
+\subsection{Narzędzia}
+
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+  \toprule
+  \textbf{Narzędzie} & \textbf{Uzasadnienie} \\
+  \midrule
+  Python 3.12 & znany całemu zespołowi, dobre biblioteki numeryczne \\
+  uv & jeden plik \code{pyproject.toml} i~zablokowane wersje w~\code{uv.lock};
+       środowisko odtwarza się jednym poleceniem \code{uv sync} \\
+  numpy & wektor własny w~AHP i~operacje macierzowe w~TOPSIS \\
+  Streamlit & interaktywny interfejs bez pisania frontendu; suwaki
+              i~edytowalne tabele od ręki \\
+  pandas, plotly & tabele i~interaktywne wykresy (Pareto, wrażliwość) \\
+  unittest & testy w~bibliotece standardowej, bez dodatkowych zależności \\
+  \LaTeX{} (tectonic) & dokumentacja i~slajdy (Beamer, motyw moloch) \\
+  \bottomrule
+\end{tabularx}
+
+% ============================================================
+\section{Implementacja prototypu}
+
+\subsection{Zakres zrealizowanej funkcjonalności}
+
+\begin{itemize}
+  \item edytowalna tabela ofert z~walidacją danych i~przyciskiem
+        przywracającym dane demonstracyjne,
+  \item ograniczenia twarde z~listą odrzuconych ofert i~powodami,
+  \item wagi z~AHP (6 suwaków w~skali Saaty'ego, CR z~ostrzeżeniem)
+        albo z~suwaków 0--10 z~profilami,
+  \item ranking TOPSIS lub SAW, oznaczenie ofert zdominowanych i~wykres
+        Pareto cena--dojazd,
+  \item rekomendacja z~uzasadnieniem: $d^+$, $d^-$, ideał, antyideał
+        i~strata względem ideału na każdym kryterium,
+  \item porównanie TOPSIS i~SAW z~ostrzeżeniem, gdy wskazują różne oferty,
+  \item analiza wrażliwości wag z~przedziałem stabilności rekomendacji,
+  \item trzy scenariusze niepewności i~reguły Walda, Hurwicza, Savage'a.
+\end{itemize}
+
+\subsection{Dane wejściowe i~parametry modelu}
+
+Prototyp działa na 6 ofertach demonstracyjnych (\code{data/oferty.csv}).
+Są ilustracyjne, ale mają realistyczne warszawskie wartości. Struktura pliku
+jest gotowa na prawdziwe oferty z~Otodomu i~OLX.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrl@{}}
+  \toprule
+  Oferta & Cena [zł] & Dojazd [min] & Metraż [m$^2$] & Stan [1--5] & Dostępne od \\
+  \midrule
+  A & 2200 & 45 & 25 & 3 & 2027-01-01 \\
+  B & 2600 & 20 & 30 & 4 & 2027-01-01 \\
+  C & 2900 & 10 & 35 & 5 & 2027-01-01 \\
+  D & 2700 & 35 & 25 & 3 & 2027-01-01 \\
+  E & 3200 & 15 & 40 & 5 & 2027-01-01 \\
+  F & 2400 & 25 & 28 & 4 & 2027-03-01 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Parametry przykładu: budżet 3000 zł, najpóźniejszy start najmu 1.02.2027,
+porównania AHP jak w~tabeli poniżej.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcl@{}}
+  \toprule
+  Para & Ocena & Znaczenie \\
+  \midrule
+  Cena -- Dojazd   & 3 & cena umiarkowanie ważniejsza \\
+  Cena -- Metraż   & 5 & cena wyraźnie ważniejsza \\
+  Cena -- Stan     & 7 & cena zdecydowanie ważniejsza \\
+  Dojazd -- Metraż & 2 & dojazd nieco ważniejszy \\
+  Dojazd -- Stan   & 3 & dojazd umiarkowanie ważniejszy \\
+  Metraż -- Stan   & 2 & metraż nieco ważniejszy \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Wynikowe wagi: cena 0,587, dojazd 0,218, metraż 0,123, stan 0,072;
+$\lambda_{\max} = 4{,}019$, $\mathrm{CI} = 0{,}0064$, $\mathrm{CR} = 0{,}007$
+(dla $n = 4$ przyjęto $\mathrm{RI} = 0{,}90$). Oceny są spójne.
+
+Scenariusze niepewności: optymistyczny ($-50$ zł, $-5$ min), bazowy,
+pesymistyczny ($+100$ zł, $+15$ min). Zmiana dotyczy wszystkich ofert
+jednocześnie.
+
+\subsection{Realizacja procesu decyzyjnego}
+
+\begin{enumerate}
+  \item Filtr: E przekracza budżet, F jest dostępna dopiero od marca.
+        Zostają A, B, C, D.
+  \item TOPSIS: macierz $x_{ij}$ normalizowana wektorowo
+        $r_{ij} = x_{ij}/\sqrt{\sum_k x_{kj}^2}$, ważona $v_{ij} = w_j r_{ij}$.
+  \item Ideał $v^+_j$ to najlepsza wartość kryterium (minimum dla ceny
+        i~dojazdu, maksimum dla metrażu i~stanu), antyideał $v^-_j$ najgorsza.
+  \item Odległości $d^\pm_i = \sqrt{\sum_j (v_{ij} - v^\pm_j)^2}$, wynik
+        $C_i = d^-_i / (d^+_i + d^-_i)$, ranking malejąco według $C_i$.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \hspace*{\fill}\begin{minipage}[t]{0.19\textwidth}
+    \vspace{0pt}
+    \includegraphics[width=\linewidth]{img/sidebar.png}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.62\textwidth}
+    \vspace{0pt}
+    \includegraphics[width=\linewidth]{img/ranking.png}
+
+    \medskip
+    \includegraphics[width=\linewidth]{img/pareto.png}
+  \end{minipage}\hspace*{\fill}
+  \caption{Panel boczny z~porównaniami AHP, ranking TOPSIS i~wykres Pareto.}
+\end{figure}
+
+\subsection{Prezentacja i~uzasadnienie rekomendacji}
+
+Rekomendacja pojawia się z~liczbami, które pozwalają ją sprawdzić:
+odległości $d^+$ i~$d^-$, tabela wartości ważonych względem ideału
+i~antyideału oraz wykres straty na każdym kryterium. Student widzi np., że
+oferta B traci do ideału głównie na cenie i~dojeździe, a~metraż i~stan
+prawie nie mają znaczenia. Pod rekomendacją jest stała informacja, że system
+pełni funkcję doradczą.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{img/rekomendacja.png}
+  \caption{Rekomendacja i~jej uzasadnienie w~TOPSIS.}
+\end{figure}
+
+% ============================================================
+\section{Testowanie, walidacja i~kalibracja}
+
+\subsection{Weryfikacja poprawności}
+
+Model ma 28 testów jednostkowych (\code{uv run python -m unittest}),
+wszystkie przechodzą. Obejmują:
+\begin{itemize}
+  \item SAW: ranking bazowy, puste wyniki, skalowanie wag, wartości
+        brzegowe budżetu, zmiany ceny, dojazdu i~terminu,
+  \item TOPSIS: przykłady policzone ręcznie (niżej), oferta dominująca
+        z~wynikiem 1 i~0, niezmienniczość względem skali wag, ten sam filtr
+        ograniczeń co w~SAW,
+  \item AHP: macierz w~pełni spójna (wagi 4:2:1:1 odtwarzane dokładnie,
+        $\lambda_{\max} = 4$, $\mathrm{CR} = 0$), odwrotna symetria,
+        wykrywanie niespójności ($\mathrm{CR} = 2{,}38$ dla ocen
+        sprzecznych), błędne dane wejściowe,
+  \item wrażliwość i~scenariusze: proporcjonalne skalowanie wag, punkt
+        zmiany zwycięzcy, przedział stabilności, reguły Walda, Hurwicza
+        i~Savage'a.
+\end{itemize}
+
+\textbf{Przykład ręczny TOPSIS.} Oferty A (1000 zł, 30 min) i~B (3000 zł,
+10 min), wagi ceny i~dojazdu po 0,5. Normy kolumn: $\sqrt{10^7} \approx
+3162{,}3$ oraz $\sqrt{1000} \approx 31{,}62$. Stąd $v_A = (0{,}158;\,0{,}474)$,
+$v_B = (0{,}474;\,0{,}158)$, ideał $(0{,}158;\,0{,}158)$, antyideał
+$(0{,}474;\,0{,}474)$. Dla obu ofert $d^+ = d^- = 0{,}316$, więc
+$C = 0{,}5$. Remis zgadza się z~intuicją: oferty są lustrzanym
+odbiciem, a~wagi równe. Program daje ten sam wynik.
+
+\subsection{Adekwatność rozwiązania}
+
+\begin{itemize}
+  \item Oferta zdominowana (D: droższa od B, dalej, mniejsza, gorszy stan)
+        nie wygrywa przy żadnych wagach sprawdzonych w~analizie
+        wrażliwości. Model nie promuje oczywiście złych ofert.
+  \item Przy profilu „oszczędny” (wagi 7:1:1:1) obie metody wskazują
+        najtańszą ofertę A, przy profilu „dojazd” (1:6:2:1) ofertę C,
+        najbliższą kampusu. Ranking reaguje na preferencje zgodnie
+        z~oczekiwaniami.
+  \item Ograniczenia twarde usuwają oferty zanim trafią do rankingu, więc
+        nawet bardzo dobra oferta E (najlepsza w~trzech kryteriach) nie
+        zostanie polecona ponad budżet.
+\end{itemize}
+
+\subsection{Kalibracja parametrów}
+
+\begin{itemize}
+  \item \textbf{Spójność ocen AHP.} Przy $\mathrm{CR} \geq 0{,}1$ aplikacja
+        prosi o~poprawienie ocen, zanim student zaufa wagom.
+  \item \textbf{Skale użyteczności SAW.} Dojazd jest liczony względem
+        60 min, a~metraż względem 40 m$^2$. Te progi przyjęliśmy jako
+        „nie do przyjęcia” i~„wystarczająco” dla jednej osoby. TOPSIS ich nie
+        potrzebuje, co jest kolejnym powodem, by był metodą główną.
+  \item \textbf{Scenariusze.} Wartości $+100$ zł i~$+15$ min odpowiadają
+        typowej podwyżce opłat i~dojazdowi w~godzinach szczytu. Można je
+        zmienić w~\code{SCENARIOS}.
+\end{itemize}
+
+\subsection{Wpływ zmian preferencji i~danych}
+
+\textbf{Preferencje.} Przy wagach z~AHP TOPSIS wskazuje B (0,6196), ale C
+jest tuż za nią (0,6188). SAW wskazuje C (0,381 wobec 0,370 dla B).
+Analiza wrażliwości pokazuje, skąd ta różnica:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lccl@{}}
+  \toprule
+  Kryterium & Obecna waga & B wygrywa w~TOPSIS dla wag & Zmiany zwycięzcy (TOPSIS) \\
+  \midrule
+  Cena   & 58,7\% & 58,7--73,0\% & C$\to$B przy 59\%, B$\to$A przy 73,5\% \\
+  Dojazd & 21,8\% & 12,5--21,8\% & A$\to$B przy 12,5\%, B$\to$C przy 22\% \\
+  Metraż & 12,3\% & 0--13,0\%    & B$\to$C przy 13,5\% \\
+  Stan   & 7,2\%  & 0--7,5\%     & B$\to$C przy 8\% \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Rekomendacja B leży na samej granicy: wystarczy, by waga ceny spadła
+o~pół punktu procentowego albo waga stanu wzrosła o~jeden, a~wygrywa C.
+To nie jest błąd modelu, tylko informacja dla studenta: B i~C są
+praktycznie równorzędne, więc warto obejrzeć obie.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{img/wrazliwosc.png}
+  \caption{Wynik TOPSIS przy zmianie wagi ceny; przerywana linia to obecna waga.}
+\end{figure}
+
+\textbf{Dane.} Gdy czynsz B wzrośnie o~100 zł, wygrywa C (0,621 wobec
+0,579). Gdy dojazd do C wydłuży się o~10 min, wygrywa B z~wyraźną
+przewagą (0,664 wobec 0,534). Te same zmiany można sprawdzić w~aplikacji,
+edytując tabelę ofert.
+
+\textbf{Niepewność.} W~macierzy wypłat TOPSIS (rys.~\ref{fig:niep})
+B ma najlepszy najgorszy wynik (Wald: 0,577), najwyższy wynik Hurwicza
+przy $\alpha = 0{,}5$ (0,606) i~najmniejszy maksymalny żal (Savage:
+0,014). Wszystkie trzy reguły wskazują B. W~SAW wszystkie trzy wskazują C.
+Wynik zależy więc od metody rankingu, a~nie od podejścia do ryzyka.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{img/niepewnosc.png}
+  \caption{Scenariusze niepewności i~reguły decyzyjne (TOPSIS, wagi z~AHP).}
+  \label{fig:niep}
+\end{figure}
+
+% ============================================================
+\section{Interpretacja wyników}
+
+\subsection{Przykład działania SWD}
+
+Student ma budżet 3000 zł i~musi się wprowadzić do 1 lutego. Ze swoich
+6 ofert od razu traci E (za droga) i~F (za późno). W~AHP mówi, że cena jest
+dla niego najważniejsza, dojazd drugi, a~metraż i~stan mniej istotne.
+
+System poleca B: 2600 zł, 20 min dojazdu, 30 m$^2$, stan 4. Pokazuje
+jednak trzy sygnały ostrzegawcze: C ma prawie taki sam wynik, SAW wybiera
+C, a~przedział stabilności wagi ceny zaczyna się dokładnie przy obecnej
+wadze. Odporny wybór przy niepewności (Wald, Savage) to B.
+
+\subsection{Interpretacja}
+
+Wybór sprowadza się do pytania: czy 300 zł miesięcznie (3600 zł rocznie)
+jest warte 10 minut krótszego dojazdu w~każdą stronę, 5 m$^2$ więcej
+i~lepszego stanu? Przy obecnych preferencjach odpowiedź brzmi „prawie”.
+Rozsądne zachowanie to obejrzeć B i~C i~rozstrzygnąć na miejscu,
+a~A i~D odłożyć: A jest tania, ale 45 min dojazdu przegrywa przy każdej
+wadze dojazdu powyżej 12,5\%, D jest zdominowana przez B.
+
+Ta wiedza jest cenniejsza niż pojedyncza rekomendacja: zamiast
+kilkudziesięciu ofert student ma dwie, wie, czym się różnią, i~wie, że
+różnica jest mała.
+
+\subsection{Ograniczenia i~źródła niepewności}
+
+\begin{itemize}
+  \item \textbf{Dane demonstracyjne.} Sześć ofert nie oddaje rynku.
+        Wnioski liczbowe dotyczą przykładu, nie Warszawy.
+  \item \textbf{Cztery kryteria.} Brakuje okolicy, hałasu, współlokatorów,
+        warunków umowy. To, czego nie ma w~modelu, student musi ocenić sam.
+  \item \textbf{Subiektywny stan.} Ocena 1--5 ze zdjęć jest niepewna.
+        Dwie osoby mogą ocenić to samo mieszkanie różnie.
+  \item \textbf{Niezależność kryteriów.} AHP, TOPSIS i~SAW zakładają, że
+        kryteria można kompensować. Bardzo długi dojazd może zostać
+        „wyrównany” niską ceną, choć dla studenta może być nie do przyjęcia.
+        Wtedy lepiej dodać ograniczenie twarde (np. dojazd $\leq$ 40 min).
+  \item \textbf{Zależność od zbioru ofert w~TOPSIS.} Ideał i~antyideał
+        wyznaczają oferty dopuszczalne, więc dodanie lub usunięcie oferty
+        może zmienić kolejność pozostałych. Podobnie wspólne przesunięcie
+        cen w~scenariuszu zmienia normalizację; dlatego wynik A rośnie
+        w~scenariuszu pesymistycznym.
+  \item \textbf{Scenariusze bez prawdopodobieństw.} Nie wiemy, który
+        scenariusz jest bardziej prawdopodobny; reguły Walda, Hurwicza
+        i~Savage'a to jedynie różne postawy wobec ryzyka.
+  \item \textbf{Dojazd w~jednym momencie.} Czas o~8:00 nie mówi nic
+        o~powrotach wieczorem ani o~zajęciach w~innych budynkach.
+\end{itemize}
+
+% ============================================================
+\section{Wykorzystanie GenAI i~odpowiedzialność zespołu}
+
+\subsection{Jaki system i~w~jakim zakresie}
+
+Tak jak w~Zadaniu 1 korzystaliśmy z~modeli językowych Claude (Anthropic),
+Gemini (Google) i~ChatGPT (OpenAI) przy pracy powtarzalnej:
+\begin{itemize}
+  \item szkielet widoków Streamlit (układ sekcji, tabele, wykresy plotly),
+  \item szkice testów jednostkowych na podstawie przykładów, które
+        wcześniej policzyliśmy ręcznie,
+  \item formatowanie raportu i~slajdów w~\LaTeX{}, w~tym diagramów TikZ,
+  \item korekta językowa.
+\end{itemize}
+
+\subsection{Sposób weryfikacji}
+
+\begin{itemize}
+  \item Wzory AHP i~TOPSIS porównaliśmy z~materiałami z~wykładu.
+        Przykłady z~testów (spójna macierz 4:2:1:1, symetryczne oferty
+        A/B) policzyliśmy ręcznie przed uruchomieniem kodu.
+  \item Wszystkie liczby w~tym raporcie pochodzą z~uruchomienia modelu,
+        a~nie z~odpowiedzi modelu językowego.
+  \item Każdą zmianę kodu uruchamialiśmy w~aplikacji i~sprawdzaliśmy
+        w~testach. Przy przedziale stabilności test wyłapał błąd na
+        granicy siatki wag, który poprawiliśmy.
+  \item Teksty czytaliśmy i~poprawialiśmy sami; za treść odpowiada zespół.
+\end{itemize}
+
+\subsection{Elementy przygotowane samodzielnie i~podział pracy}
+
+Samodzielnie: dobór metod i~kryteriów, skale użyteczności, porównania
+AHP w~przykładzie, scenariusze, interpretacja wyników i~ograniczeń.
+
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+  \toprule
+  \textbf{Osoba} & \textbf{Obszar} \\
+  \midrule
+  Małgorzata Dżaman & model i~rdzeń prototypu: SAW, ograniczenia,
+                       Pareto, scenariusze i~reguły Walda, Hurwicza,
+                       Savage'a, pierwsze testy \\
+  Maciej Sosnowski  & dane i~interfejs: oferty i~sposób pomiaru kryteriów,
+                       widoki Streamlit, analiza wrażliwości w~aplikacji,
+                       walidacja wyników \\
+  Jerzy Czarnecki   & analiza problemu i~metody: karta problemu, AHP
+                       i~TOPSIS, architektura, dokumentacja i~prezentacja \\
+  \bottomrule
+\end{tabularx}
+
+Wspólnie: wybór kryteriów i~metod, interpretacja wyników, przygotowanie
+obrony.
+
+\end{document}

@@ -1,0 +1,484 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{moloch}
+
+\usepackage{fontspec}
+\usepackage[polish]{babel}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{array}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\definecolor{lkDark}{HTML}{23373B}
+\definecolor{lkAccent}{HTML}{EB811B}
+\definecolor{lkGrey}{HTML}{A7B0B3}
+\graphicspath{{../zadanie2/img/}}
+
+\newcommand{\hl}[1]{\textcolor{lkAccent}{\textbf{#1}}}
+
+\title{Lokum}
+\subtitle{System wspomagania wyboru mieszkania na studia}
+\author{Jerzy Czarnecki, Maciej Sosnowski, Małgorzata Dżaman}
+\institute{Systemy Wspomagania Decyzji}
+\date{10.12.2026}
+
+\tikzset{
+  box/.style={draw=lkDark, rounded corners=3pt, align=center,
+              minimum height=1.0cm, inner sep=4pt, font=\small},
+  sysbox/.style={box, fill=lkDark, text=white},
+  usrbox/.style={box, draw=lkAccent, fill=lkAccent!12},
+  arr/.style={-{Stealth}, thick, lkDark},
+}
+
+\begin{document}
+
+\maketitle
+
+% ======================================================================
+\section{Problem i~rozwiązanie}
+
+% Mówi: Jerzy. Przypomnienie z pitchu, krótko (30 s).
+\begin{frame}{Tanio i~blisko naraz się nie da}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.82,
+          dom/.style={circle, fill=lkGrey, inner sep=1.6pt},
+          par/.style={circle, fill=lkAccent, inner sep=2pt}]
+        \fill[lkAccent!10] (0,0) rectangle (2.2,1.6);
+        \node[font=\scriptsize, text=lkAccent!80!black, align=left, anchor=south west]
+          at (0.08,0.08) {tu nie ma\\ofert};
+        \draw[->, lkDark] (0,0) -- (7.4,0);
+        \node[font=\scriptsize, text=lkDark] at (3.7,-0.75) {czynsz [zł/mies.]};
+        \draw[->, lkDark] (0,0) -- (0,5.2) node[above right, font=\scriptsize, text=lkDark] {dojazd na kampus [min]};
+        \foreach \x/\l in {1.5/2000, 3.0/2500, 4.5/3000, 6.0/3500}
+          \draw[lkDark] (\x,0) -- (\x,-0.08) node[below, font=\tiny] {\l};
+        \foreach \y/\l in {1.2/15, 2.4/30, 3.6/45, 4.8/60}
+          \draw[lkDark] (0,\y) -- (-0.08,\y) node[left, font=\tiny] {\l};
+        \foreach \p in {(2.7,4.0),(3.9,3.2),(4.8,2.8),(2.1,4.64),(5.7,2.24),(3.6,3.84),(4.5,2.4)}
+          \node[dom] at \p {};
+        \draw[lkAccent, thick, dashed]
+          (1.2,4.4) -- (1.8,3.6) -- (2.4,3.04) -- (3.3,2.4) -- (4.2,1.76) -- (5.4,1.2) -- (6.3,0.96);
+        \foreach \p in {(1.2,4.4),(1.8,3.6),(2.4,3.04),(3.3,2.4),(4.2,1.76),(5.4,1.2),(6.3,0.96)}
+          \node[par] at \p {};
+        \node[par] at (4.4,4.85) {};
+        \node[right, font=\scriptsize] at (4.5,4.85) {kompromisy};
+        \node[dom] at (4.4,4.45) {};
+        \node[right, font=\scriptsize] at (4.5,4.45) {gorsze od innych};
+      \end{tikzpicture}
+
+      \vspace{2pt}
+      {\tiny\color{lkDark!70} Ilustracja na przykładowych ofertach.}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \small
+      Ofert jest kilkadziesiąt, najlepsze znikają w~ciągu godzin,
+      a~umowa wiąże na cały rok.
+
+      \bigskip
+      \footnotesize
+      \begin{tabular}{@{}l@{\enspace}l@{}}
+        \textbf{Decydent}     & student \\
+        \textbf{Warianty}     & oferty mieszkań \\
+        \textbf{Kryteria}     & cena, dojazd, metraż, stan \\
+        \textbf{Ograniczenia} & budżet, termin \\
+        \textbf{Niepewność}   & czynsz, korki
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Mówi: Jerzy. Klucz: system nie wybiera za studenta, tylko zawęża i pokazuje, jak pewny jest wybór.
+\begin{frame}{Istota rozwiązania}
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm and 0.45cm, transform shape, scale=0.95]
+    \node[usrbox, minimum width=2.6cm] (a) {Budżet, termin\\[-1pt]{\footnotesize oferty}};
+    \node[usrbox, minimum width=2.6cm, below=of a] (b) {Porównania\\[-1pt]{\footnotesize parami}};
+    \node[sysbox, minimum width=2.4cm, right=of a] (f) {Filtr\\[-1pt]{\footnotesize ograniczeń}};
+    \node[sysbox, minimum width=2.4cm, right=of b] (ahp) {AHP\\[-1pt]{\footnotesize wagi, CR}};
+    \node[sysbox, minimum width=2.4cm] (t) at ($(f)!0.5!(ahp)+(3.1,0)$) {TOPSIS\\[-1pt]{\footnotesize ranking}};
+    \node[sysbox, minimum width=2.6cm, right=of t] (w) {Wrażliwość\\[-1pt]{\footnotesize i~scenariusze}};
+    \node[usrbox, minimum width=2.2cm, right=of w] (d) {Decyzja\\[-1pt]{\footnotesize studenta}};
+    \draw[arr] (a) -- (f);
+    \draw[arr] (b) -- (ahp);
+    \draw[arr] (f) -- (t);
+    \draw[arr] (ahp) -- (t);
+    \draw[arr] (t) -- (w);
+    \draw[arr] (w) -- (d);
+    \draw[arr, dashed, lkAccent] (d.south) |- ++(0,-1.25) -| node[pos=0.25, below, font=\footnotesize] {zmiana preferencji} (b.south);
+  \end{tikzpicture}
+
+  \bigskip
+  \small
+  Z~kilkudziesięciu ofert robią się \hl{dwie lub trzy}, a~student wie,
+  czym się różnią i~\hl{jak pewny} jest wybór.
+\end{frame}
+
+% Mówi: Jerzy.
+\begin{frame}{Wartość dla użytkownika i~organizacji}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \textbf{Student}
+      \begin{itemize}\small
+        \item mniej ofert do obejrzenia, szybsza decyzja,
+        \item jawne kompromisy: ile kosztuje 10 minut krócej,
+        \item ostrzeżenie, gdy wybór jest na granicy remisu,
+        \item mniej żalu po podpisaniu rocznej umowy.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Portal z~ogłoszeniami, uczelnia}
+      \begin{itemize}\small
+        \item portal: lepiej dopasowane oferty, więcej udanych
+              transakcji, funkcja wyróżniająca serwis,
+        \item uczelnia: narzędzie dla nowych studentów (np. w~biurze
+              spraw studenckich), krótsze dojazdy, mniej spóźnień
+              na poranne zajęcia.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ======================================================================
+\section{Demonstracja prototypu}
+
+% Mówi: Maciej. Tu można przełączyć się na żywą aplikację: uv run streamlit run app.py
+\begin{frame}{Przypadek: budżet 3000 zł, przeprowadzka do 1 lutego}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}lrrrrl@{}}
+        \toprule
+        & zł & min & m$^2$ & stan & od \\
+        \midrule
+        A & 2200 & 45 & 25 & 3 & 01.01 \\
+        B & 2600 & 20 & 30 & 4 & 01.01 \\
+        C & 2900 & 10 & 35 & 5 & 01.01 \\
+        D & 2700 & 35 & 25 & 3 & 01.01 \\
+        \textcolor{lkGrey}{E} & \textcolor{lkGrey}{3200} & \textcolor{lkGrey}{15} & \textcolor{lkGrey}{40} & \textcolor{lkGrey}{5} & \textcolor{lkGrey}{01.01} \\
+        \textcolor{lkGrey}{F} & \textcolor{lkGrey}{2400} & \textcolor{lkGrey}{25} & \textcolor{lkGrey}{28} & \textcolor{lkGrey}{4} & \textcolor{lkGrey}{01.03} \\
+        \bottomrule
+      \end{tabular}
+
+      \smallskip
+      {\scriptsize E: ponad budżet. F: za późno. Odpadają przed rankingiem.}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \small
+      \textbf{Preferencje (AHP)}
+
+      \footnotesize
+      cena $\succ$ dojazd $\succ$ metraż $\succ$ stan
+
+      \smallskip
+      \begin{tabular}{@{}lr@{}}
+        cena   & 58,7\% \\
+        dojazd & 21,8\% \\
+        metraż & 12,3\% \\
+        stan   & 7,2\% \\
+      \end{tabular}
+
+      \smallskip
+      CR = 0,007 < 0,1: oceny spójne.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Mówi: Maciej. Pokazać, że B i C mają prawie ten sam wynik.
+\begin{frame}{Ranking i~rekomendacja}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \centering\small
+      \begin{tabular}{@{}clrclr@{}}
+        \toprule
+        \multicolumn{3}{c}{\textbf{TOPSIS}} & & \multicolumn{2}{c}{\textbf{SAW}} \\
+        \cmidrule{1-3}\cmidrule{5-6}
+        1. & \hl{B} & \hl{0,6196} & & C & 0,3807 \\
+        2. & C & 0,6188 & & B & 0,3698 \\
+        3. & A & 0,3812 & & A & 0,3239 \\
+        4. & D & 0,2786 & & D & 0,2623 \\
+        \bottomrule
+      \end{tabular}
+
+      \medskip
+      {\scriptsize TOPSIS: bliskość do oferty idealnej (0--1). SAW: suma ważonych użyteczności.}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \small
+      TOPSIS poleca \hl{B}: 2600 zł, 20 min, 30 m$^2$.
+
+      \medskip
+      Ale C ma \hl{0,6188} wobec 0,6196.\\
+      SAW wybiera C.
+
+      \medskip
+      \footnotesize
+      B traci do ideału głównie na cenie i~dojeździe.
+      D jest zdominowana przez B: nie wygrywa przy żadnych wagach.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Mówi: Maciej. To najważniejszy slajd demo.
+\begin{frame}{Jak pewna jest rekomendacja?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[width=0.96\linewidth, height=5.6cm,
+            xlabel={waga ceny [\%]}, ylabel={wynik TOPSIS},
+            xmin=0, xmax=100, ymin=0, ymax=1.05,
+            tick label style={font=\scriptsize}, label style={font=\footnotesize},
+            legend style={font=\scriptsize, draw=none, fill=none, at={(0.5,1.04)}, anchor=south},
+            legend columns=4, axis lines=left, every axis plot/.style={thick, no markers}]
+          \fill[lkAccent!12] (axis cs:58.7,0) rectangle (axis cs:73,1.05);
+          \addplot[lkGrey] table[x=w, y=A, col sep=comma] {wrazliwosc_cena.csv};
+          \addplot[lkAccent] table[x=w, y=B, col sep=comma] {wrazliwosc_cena.csv};
+          \addplot[lkDark] table[x=w, y=C, col sep=comma] {wrazliwosc_cena.csv};
+          \addplot[lkGrey, dashed] table[x=w, y=D, col sep=comma] {wrazliwosc_cena.csv};
+          \legend{A, B, C, D}
+          \draw[lkDark, densely dotted] (axis cs:58.7,0) -- (axis cs:58.7,1.05)
+            node[pos=0.12, left, font=\scriptsize] {obecnie};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \small
+      B wygrywa, gdy waga ceny mieści się w~przedziale \hl{59--73\%}.
+      Obecnie wynosi 58,7\%.
+
+      \medskip
+      Wystarczy, że stan będzie ważył niecały punkt procentowy więcej,
+      i~wygrywa C.
+
+      \medskip
+      \footnotesize
+      Wniosek: B i~C są równorzędne, obejrzyj obie.\\ A~i~D można odpuścić.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Mówi: Maciej.
+\begin{frame}{Niepewność: czynsz i~korki}
+  \small
+  Scenariusze dla wszystkich ofert naraz: optymistyczny ($-50$ zł, $-5$ min),
+  bazowy, pesymistyczny ($+100$ zł, $+15$ min).
+
+  \medskip
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & optym. & bazowy & pesym. & Wald (max min) & Savage (min żalu) \\
+    \midrule
+    A & 0,351 & 0,381 & 0,457 & 0,351 & 0,298 \\
+    B & 0,635 & 0,620 & 0,577 & \hl{0,577} & \hl{0,014} \\
+    C & 0,649 & 0,619 & 0,543 & 0,543 & 0,034 \\
+    D & 0,280 & 0,279 & 0,274 & 0,274 & 0,369 \\
+    \bottomrule
+  \end{tabular}
+
+  \medskip
+  \raggedright\small
+  Ostrożny student (Wald) i~ten, który nie chce żałować (Savage),
+  wybierają B. Przy dojeździe C o~10 min dłuższym B wygrywa wyraźnie:
+  0,664 wobec 0,534.
+\end{frame}
+
+% Mówi: Maciej.
+\begin{frame}{Dalszy rozwój}
+  \begin{itemize}
+    \item import prawdziwych ofert z~Otodomu i~OLX (CSV już ma gotowy format),
+    \item dojazd liczony automatycznie z~API Jakdojade lub Google Maps,
+          także wieczorem i~do innych budynków,
+    \item kryteria dla pokoi: współlokatorzy, wspólna kuchnia,
+    \item ograniczenia na kryteriach (np. dojazd $\leq$ 40 min), żeby
+          niska cena nie „kupowała” bardzo długiego dojazdu,
+    \item zapisywanie profili preferencji i~porównanie dwóch obejrzanych ofert.
+  \end{itemize}
+\end{frame}
+
+% ======================================================================
+\section{Wybory projektowe}
+
+% Mówi: Małgorzata.
+\begin{frame}{Dobór metod i~narzędzi}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \textbf{Metody}
+
+      \footnotesize
+      \begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+        AHP & łatwiej porównać dwa kryteria niż podać wagę w~procentach;
+              CR łapie sprzeczne oceny \\[3pt]
+        TOPSIS & wynik 0--1, łatwy do wytłumaczenia; nie wymaga
+                 progów użyteczności \\[3pt]
+        SAW & kontrola: gdy wskazuje inną ofertę, wybór jest bliski remisu \\[3pt]
+        Pareto & oferty zdominowane odpadają przy każdych wagach \\[3pt]
+        Wald, Hurwicz, Savage & niepewność bez znanych prawdopodobieństw
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \textbf{Narzędzia}
+
+      \footnotesize
+      \begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.8cm}@{}}
+        Python & cały zespół go zna \\[3pt]
+        uv & środowisko z~\texttt{uv.lock}, jedno \texttt{uv sync} \\[3pt]
+        Streamlit & interfejs bez frontendu \\[3pt]
+        numpy & wektor własny AHP, macierze TOPSIS \\[3pt]
+        plotly & wykresy interaktywne \\[3pt]
+        unittest & 28 testów modelu
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Mówi: Małgorzata.
+\begin{frame}{Architektura: dane, model, interfejs}
+  \centering
+  \begin{tikzpicture}[node distance=0.4cm and 0.5cm,
+      layer/.style={draw=lkGrey, dashed, rounded corners=5pt, inner sep=5pt},
+      lbl/.style={font=\scriptsize\bfseries, text=lkGrey!60!black}]
+    \node[box, minimum width=2.6cm] (csv) {\texttt{oferty.csv}};
+    \node[box, minimum width=2.6cm, right=of csv] (ed) {edytor ofert};
+    \node[box, minimum width=2.6cm, right=of ed] (sc) {scenariusze};
+
+    \node[sysbox, minimum width=2.6cm, below=0.9cm of csv] (f) {filtr\\[-2pt]{\scriptsize budżet, termin}};
+    \node[sysbox, minimum width=2.6cm, right=of f] (r) {TOPSIS / SAW\\[-2pt]{\scriptsize ranking, Pareto}};
+    \node[sysbox, minimum width=2.6cm, right=of r] (s) {wrażliwość\\[-2pt]{\scriptsize reguły decyzyjne}};
+    \node[sysbox, minimum width=2.6cm, left=of f] (a) {AHP\\[-2pt]{\scriptsize wagi, CR}};
+
+    \node[usrbox, minimum width=2.6cm, below=0.9cm of a] (p) {panel boczny};
+    \node[box, minimum width=2.6cm] (u) at (p -| r) {widoki Streamlit};
+    \node[usrbox, minimum width=2.6cm] (st) at (p -| s) {student};
+
+    \draw[arr] (csv) -- (f);
+    \draw[arr] (ed) -- (r);
+    \draw[arr] (sc) -- (s);
+    \draw[arr] (f) -- (r);
+    \draw[arr] (r) -- (s);
+    \draw[arr] ($(p.north)+(-0.5,0)$) -- ($(a.south)+(-0.5,0)$);
+    \draw[arr] ($(a.south)+(0.5,0)$) |- ++(0,-0.4) -| node[pos=0.25, above, font=\scriptsize] {wagi} ($(r.south)+(-0.7,0)$);
+    \draw[arr] ($(r.south)+(0.3,0)$) -- ($(u.north)+(0.3,0)$);
+    \draw[arr] ($(s.south)+(-0.6,0)$) -- ++(0,-0.45) -| ($(u.north)+(0.9,0)$);
+    \draw[arr] (u) -- (st);
+
+    \begin{scope}[on background layer]
+      \node[layer, fit=(csv)(ed)(sc)] (L1) {};
+      \node[layer, fit=(a)(f)(r)(s)] (L2) {};
+      \node[layer, fit=(p)(u)(st)] (L3) {};
+    \end{scope}
+    \node[lbl, anchor=west] at (L1.east) {dane};
+    \node[lbl, anchor=west] at (L2.east) {\texttt{model.py}};
+    \node[lbl, anchor=west] at (L3.east) {\texttt{app.py}};
+  \end{tikzpicture}
+
+  \medskip
+  \footnotesize Model nie zależy od interfejsu: testy sprawdzają go bez Streamlit.
+\end{frame}
+
+% Mówi: Małgorzata.
+\begin{frame}{Ograniczenia i~kompromisy}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \textbf{Świadome kompromisy}
+      \begin{itemize}\footnotesize
+        \item 4 kryteria zamiast wszystkich, które mają znaczenie,
+              bo 6 porównań AHP to tyle, ile użytkownik zniesie,
+        \item dane demonstracyjne zamiast scrapingu,
+        \item scenariusze bez prawdopodobieństw: nikt ich nie zna,
+        \item usunęliśmy kaucję (zwykle równa czynszowi)
+              i~współlokatorów (oferty to całe mieszkania).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Ograniczenia metod}
+      \begin{itemize}\footnotesize
+        \item kompensacja: niska cena może „wyrównać” bardzo długi dojazd,
+        \item TOPSIS zależy od zbioru ofert: nowa oferta może zmienić
+              kolejność pozostałych,
+        \item ocena stanu 1--5 ze zdjęć jest subiektywna,
+        \item dojazd mierzony tylko o~8:00.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ======================================================================
+\section{Wdrożenie i~ocena}
+
+% Mówi: Jerzy.
+\begin{frame}{Wdrożenie SWD}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \textbf{Warunki i~integracja}
+      \begin{itemize}\footnotesize
+        \item najprościej: zakładka w~portalu z~ogłoszeniami; oferty
+              i~metraż są już w~bazie portalu,
+        \item dojazd z~API Jakdojade lub Google Maps,
+        \item wersja uczelniana: link w~serwisie dla kandydatów,
+              adresy kampusów wpisane na stałe,
+        \item zmiana procesu: zamiast filtrować oferty, student
+              porównuje kryteria i~dostaje krótką listę.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Role}
+      \begin{itemize}\footnotesize
+        \item portal: dane ofert, utrzymanie, dojazdy,
+        \item uczelnia: promocja wśród studentów, lokalizacje kampusów,
+        \item student: preferencje i~ostateczna decyzja.
+      \end{itemize}
+      \textbf{Ryzyka}
+      \begin{itemize}\footnotesize
+        \item nieaktualne lub fałszywe ogłoszenia,
+        \item ślepe zaufanie do rankingu,
+        \item koszt API dojazdów przy dużym ruchu,
+        \item dane osobowe (budżet, adres uczelni) — RODO.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Mówi: Jerzy. Bez wymyślonych kwot: mówimy o kategoriach i o tym, jak mierzyć.
+\begin{frame}{Ocena ekonomiczna i~pozaekonomiczna}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \textbf{Koszty}
+      \begin{itemize}\footnotesize
+        \item rozwój i~integracja z~portalem,
+        \item API dojazdów (płatne za zapytanie),
+        \item hosting i~utrzymanie,
+        \item aktualizacja danych.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \textbf{Korzyści}
+      \begin{itemize}\footnotesize
+        \item portal: więcej kontaktów do ofert, dłuższe sesje,
+        \item student: mniej czasu na szukanie i~dojazdy,
+        \item uczelnia: mniej spóźnień, lepszy start nowych studentów.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \textbf{Wskaźniki}
+      \begin{itemize}\footnotesize
+        \item udział kontaktów do ofert z~top 3,
+        \item czas od wejścia do kontaktu,
+        \item odsetek umów zerwanych przed końcem roku,
+        \item ocena zadowolenia po 3 miesiącach.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \bigskip
+  \small
+  \textbf{Czy warto?} Model jest tani w~obliczeniach, najdroższe są dane.
+  Portal te dane już ma, więc dla niego koszt wdrożenia jest niewielki.
+\end{frame}
+
+\begin{frame}[standout]
+  Dziękujemy!
+\end{frame}
+
+\end{document}

@@ -1,0 +1,12 @@
+[project]
+name = "lokum"
+version = "0.1.0"
+description = "Lokum — SWD do wyboru mieszkania na studia (AHP, TOPSIS, SAW)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.4.6",
+    "pandas>=3.1.2",
+    "plotly>=7.2.0",
+    "streamlit>=1.68.0",
+]
