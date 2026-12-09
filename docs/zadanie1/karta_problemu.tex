@@ -1,0 +1,298 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[polish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[shortlabels]{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{lkDark}{HTML}{23373B}
+\definecolor{lkAccent}{HTML}{EB811B}
+\definecolor{lkGrey}{HTML}{A7B0B3}
+
+\titleformat{\section}{\large\bfseries\color{lkDark}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{lkDark}}{\thesubsection.}{0.5em}{}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+{\LARGE\bfseries\color{lkDark} Lokum: karta problemu decyzyjnego}\par
+\smallskip
+{\large Wybór mieszkania na studia}\par
+\medskip
+Systemy Wspomagania Decyzji, 2026/2027\\
+Jerzy Czarnecki, Maciej Sosnowski, Małgorzata Dżaman
+
+\section{Decyzja i decydent}
+
+\subsection{Role}
+
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+  \toprule
+  \textbf{Rola} & \textbf{Kto} & \textbf{Interes i wpływ na decyzję} \\
+  \midrule
+  Decydent       & Student           & Wybiera ofertę, podpisuje umowę i~ponosi
+                                       skutki wyboru. \\
+  \addlinespace
+  Interesariusze & Platforma z~ogłoszeniami & Może wdrożyć system jako funkcję
+                                       serwisu. Lepiej dopasowane oferty to
+                                       bardziej zadowoleni użytkownicy i~więcej
+                                       udanych transakcji. \\
+                 & Uczelnia          & Może udostępnić narzędzie nowym
+                                       studentom, np. przez biuro spraw
+                                       studenckich. Zależy jej, żeby studenci
+                                       docierali na zajęcia na czas i~nie
+                                       opuszczali porannych zajęć przez
+                                       długie dojazdy. \\
+                 & Wynajmujący       & Dostarcza oferty i~ustala cenę.
+                                       Najemca, który wybrał świadomie, rzadziej
+                                       zrywa umowę. \\
+  \bottomrule
+\end{tabularx}
+
+Decyzję faktycznie podejmuje student. Platforma i~uczelnia nie wybierają
+oferty, ale to one mogłyby udostępnić system studentom.
+
+\subsection{Kluczowe pytanie decyzyjne}
+
+\begin{center}
+  \itshape Którą z dostępnych ofert wynająć, żeby przy danym budżecie i~terminie
+  najlepiej spełnić swoje preferencje?
+\end{center}
+
+\subsection{Zakres i ograniczenia}
+
+\begin{itemize}
+  \item \textbf{Zakres:} najem długoterminowy (10--12 miesięcy) mieszkania lub
+        pokoju w~Warszawie, dla studenta dojeżdżającego na kampus PW.
+  \item \textbf{Poza zakresem:} zakup mieszkania, najem krótkoterminowy,
+        negocjacje z~wynajmującym.
+  \item \textbf{Ograniczenia twarde:} maksymalny miesięczny koszt, termin
+        wprowadzenia się, liczba osób.
+\end{itemize}
+
+\section{Uzasadnienie}
+
+\begin{description}[style=nextline, leftmargin=0pt, itemsep=4pt]
+  \item[Wartość dla użytkownika]
+    Student w kilka minut dostaje ranking ofert dopasowany do własnych
+    priorytetów i~widzi, dlaczego dana oferta wygrała. Zamiast wybierać
+    pod presją czasu, wybiera świadomie i~umie tę decyzję uzasadnić.
+  \item[Uzasadnienie biznesowe]
+    Taki moduł mógłby działać w~portalu z~ogłoszeniami albo w~serwisie
+    uczelni dla nowych studentów. Lepsze dopasowanie oferty to mniej
+    zerwanych umów i~mniej rotacji najemców, na czym zależy też wynajmującym.
+  \item[Inne uzasadnienie]
+    Umowa wiąże na cały rok akademicki, więc skutki złego wyboru są odczuwalne przez długi czas. Krótszy
+    dojazd to więcej czasu na naukę i~życie poza uczelnią. Przy 50~minutach
+    dojazdu w~jedną stronę student spędza w~komunikacji około 33~godziny
+    miesięcznie.
+\end{description}
+
+\section{Warianty decyzji}
+
+Wariantami są konkretne oferty z~rynku. W~prototypie użyjemy kilkudziesięciu
+prawdziwych ogłoszeń. Poniżej cztery przykładowe warianty (liczby
+ilustracyjne):
+
+\medskip
+\begin{tabularx}{\textwidth}{@{}c L r r r c@{}}
+  \toprule
+  & \textbf{Oferta} & \textbf{Koszt} & \textbf{Dojazd} & \textbf{m²/os.} & \textbf{Stan} \\
+  & & [zł/mies.] & [min] & & [1--5] \\
+  \midrule
+  W1 & Pokój w~mieszkaniu 3-pokojowym, Mokotów & 1900 & 25 & 14 & 3 \\
+  W2 & Kawalerka, Wola                         & 2900 & 20 & 28 & 4 \\
+  W3 & Pokój w~mieszkaniu 4-pokojowym, Bemowo  & 1500 & 50 & 12 & 3 \\
+  W4 & Pokój w~nowym budynku, Ochota           & 2400 & 15 & 16 & 5 \\
+  \bottomrule
+\end{tabularx}
+
+\section{Kryteria i preferencje}
+
+\begin{tabularx}{\textwidth}{@{}l c L@{}}
+  \toprule
+  \textbf{Kryterium} & \textbf{Kierunek} & \textbf{Wskaźnik i pomiar} \\
+  \midrule
+  Koszt miesięczny        & min & Czynsz + opłaty + szacowane media [zł/mies.], z~ogłoszenia. \\
+  Czas dojazdu            & min & Czas dojazdu komunikacją na kampus o~8:00 w~dzień roboczy [min], z~Google Maps lub Jakdojade. \\
+  Powierzchnia na osobę   & max & Metraż mieszkania podzielony przez liczbę lokatorów [m²]. \\
+  Stan mieszkania         & max & Ocena 1--5 na podstawie zdjęć i~opisu, według ustalonej skali. \\
+  Liczba współlokatorów   & min & Liczba osób w~mieszkaniu oprócz studenta. \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+\textbf{Preferencje.} Każdy student ma inne priorytety, więc wagi kryteriów
+nie są stałe. Student porównuje kryteria parami (np. „koszt jest wyraźnie
+ważniejszy niż stan”) w~skali 1--9, a~z~porównań liczymy wagi metodą AHP.
+Spójność odpowiedzi sprawdzamy współczynnikiem CR (akceptujemy~\mbox{$\mathrm{CR} < 0{,}1$}).
+
+\section{Dane i niepewność}
+
+\subsection{Źródła}
+
+\begin{itemize}
+  \item Ogłoszenia z~Otodomu i~OLX, zebrane ręcznie do pliku CSV.
+  \item Czas dojazdu z~Google Maps lub Jakdojade, liczony dla godziny szczytu.
+  \item Preferencje studenta: porównania parami wpisane w~aplikacji.
+\end{itemize}
+
+\subsection{Niepewność}
+
+\begin{itemize}
+  \item \textbf{Dostępność:} oferta może zniknąć, zanim student zadzwoni.
+  \item \textbf{Koszt:} media w~ogłoszeniu są często szacunkowe, czynsz może
+        wzrosnąć po roku.
+  \item \textbf{Dojazd:} czas z~mapy różni się od rzeczywistego w~szczycie
+        i~zależy od remontów.
+  \item \textbf{Ocena stanu:} zdjęcia nie pokazują wszystkiego, ocena jest
+        subiektywna.
+  \item \textbf{Preferencje:} student może odpowiadać niespójnie albo zmienić
+        zdanie po obejrzeniu mieszkania.
+\end{itemize}
+
+\subsection{Przykład}
+
+Oferta W2 ma według mapy 20~minut dojazdu, ale w~szczycie może to być
+30~minut. Sprawdzamy, czy po takiej zmianie W2 nadal wygrywa z~W4. Jeśli
+ranking się odwraca, system zaznacza, że wybór między tymi ofertami jest
+wrażliwy na dojazd i~warto go sprawdzić osobiście. Analogicznie testujemy
+scenariusz wzrostu czynszu o~10\%.
+
+\section{Szkic rozwiązania}
+
+\begin{center}
+\begin{tikzpicture}[
+    font=\small,
+    node distance=0.55cm and 0.9cm,
+    box/.style={draw=lkDark, rounded corners=3pt, align=center,
+                minimum width=3.6cm, minimum height=1.05cm, inner sep=4pt},
+    model/.style={box, fill=lkDark, text=white},
+    user/.style={box, draw=lkAccent, fill=lkAccent!12},
+    arr/.style={-{Stealth}, thick, lkDark},
+    layer/.style={draw=lkGrey, dashed, rounded corners=5pt, inner sep=7pt},
+    lbl/.style={font=\footnotesize\bfseries, text=lkGrey!60!black}]
+
+  % warstwa danych
+  \node[box] (oferty) {Oferty\\{\footnotesize CSV z~Otodomu i~OLX}};
+  \node[box, right=of oferty] (dojazd) {Czasy dojazdu\\{\footnotesize Google Maps / Jakdojade}};
+
+  % warstwa modelowa
+  \node[model, below=1.1cm of oferty] (ahp) {AHP\\{\footnotesize wagi kryteriów, CR}};
+  \node[model, right=of ahp] (topsis) {TOPSIS\\{\footnotesize ranking ofert}};
+  \node[model, right=of topsis] (wrazl) {Scenariusze\\{\footnotesize analiza wrażliwości}};
+
+  % interfejs i decyzja
+  \node[box, below=1.1cm of topsis] (ui) {Interfejs (Streamlit)\\{\footnotesize ranking, wykresy, suwaki}};
+  \node[user, below=of ui] (dec) {Decyzja studenta\\{\footnotesize wybór oferty}};
+  \node[user, left=of ui] (pref) {Preferencje\\{\footnotesize porównania parami}};
+
+  % przepływy
+  \draw[arr] (oferty) -- (topsis);
+  \draw[arr] (dojazd) -- (topsis);
+  \draw[arr] (ahp) -- node[above, font=\footnotesize] {wagi} (topsis);
+  \draw[arr] (topsis) -- (wrazl);
+  \draw[arr] (topsis) -- (ui);
+  \draw[arr] (wrazl) |- (ui);
+  \draw[arr] (pref) -- (ahp);
+  \draw[arr] (ui) -- (dec);
+  \draw[arr, dashed, lkAccent] (dec) -| node[pos=0.25, below, font=\footnotesize] {zmiana preferencji} (pref);
+
+  % warstwy
+  \begin{scope}[on background layer]
+    \node[layer, fit=(oferty)(dojazd)] (Ld) {};
+    \node[layer, fit=(ahp)(topsis)(wrazl)] (Lm) {};
+    \node[layer, fit=(ui)(pref)(dec)] (Li) {};
+  \end{scope}
+  \node[lbl, anchor=west] at (Ld.east) {warstwa danych};
+  \node[lbl, anchor=south east] at (Lm.north east) {warstwa modelowa};
+  \node[lbl, anchor=west] at (Li.east) {interfejs};
+\end{tikzpicture}
+\end{center}
+
+Proces decyzyjny: student podaje preferencje, AHP zamienia je na wagi,
+TOPSIS układa oferty w~ranking, a~scenariusze pokazują, czy ranking jest
+stabilny. Student ogląda wynik, wybiera ofertę albo wraca i~zmienia
+preferencje. System rekomenduje, decyzję podejmuje człowiek.
+
+Klasyfikacja: SWD sterowany modelem, interaktywny, w~architekturze
+trzywarstwowej (dane, model, interfejs).
+
+\section{Założenia przygotowania prototypu}
+
+\subsection{Co będzie działać w~trybie demonstracyjnym}
+
+\begin{itemize}
+  \item Wczytanie zestawu 20--30 prawdziwych ofert z~pliku CSV.
+  \item Formularz porównań parami, wyliczenie wag AHP i~współczynnika CR.
+  \item Ranking ofert metodą TOPSIS z~wykresem wyników.
+  \item Suwaki do ręcznej zmiany wag i~podgląd, jak zmienia się ranking.
+  \item Dwa scenariusze: wzrost czynszu o~10\% i~dłuższy dojazd w~szczycie.
+\end{itemize}
+
+Poza prototypem zostaje automatyczne pobieranie ogłoszeń i~liczenie dojazdu
+na żywo. W~demo czasy dojazdu są policzone wcześniej i~zapisane w~CSV.
+
+\subsection{Organizacja pracy}
+
+Pracę dzielimy na trzy obszary: dane (zebranie ofert i~pomiar
+kryteriów), model (AHP, TOPSIS, scenariusze) oraz interfejs i~prezentację
+wyników. Każdy obszar ma osobę odpowiedzialną, ale analizę problemu
+i~kluczowe decyzje projektowe podejmujemy wspólnie.
+
+Prace prowadzimy etapami:
+\begin{enumerate}
+  \item analiza problemu i~założenia architektury,
+  \item zebranie danych i~ustalenie sposobu pomiaru kryteriów,
+  \item model decyzyjny sprawdzony na danych przykładowych,
+  \item interfejs i~analiza scenariuszy,
+  \item test na prawdziwych ofertach.
+\end{enumerate}
+
+\section{Wykorzystanie GenAI i~odpowiedzialność zespołu}
+
+\subsection{Jaki system i~w~jakim zakresie}
+
+Korzystamy z~modeli językowych Claude (Anthropic), Gemini (Google)
+i~ChatGPT (OpenAI) jako pomocy przy pracy powtarzalnej:
+\begin{itemize}
+  \item szkielet kodu interfejsu w~Streamlit (układ strony, suwaki, wykresy),
+  \item przepisanie danych z~ogłoszeń do jednolitego formatu CSV,
+  \item formatowanie dokumentów i~slajdów w~\LaTeX{},
+  \item korekta językowa tekstów.
+\end{itemize}
+
+\subsection{Sposób weryfikacji}
+
+\begin{itemize}
+  \item Obliczenia AHP i~TOPSIS sprawdzamy ręcznie w~arkuszu na małym
+        przykładzie (3--4 oferty) i~porównujemy z~wynikiem programu.
+  \item Każdy fragment kodu uruchamiamy i~czytamy przed włączeniem do
+        projektu.
+  \item Dane w~CSV porównujemy wyrywkowo z~oryginalnymi ogłoszeniami.
+  \item Teksty czytamy i~poprawiamy sami; za treść odpowiada zespół.
+\end{itemize}
+
+\subsection{Elementy przygotowane samodzielnie}
+
+\begin{itemize}
+  \item sformułowanie problemu, wybór kryteriów i~sposobu ich pomiaru,
+  \item zebranie ofert i~pomiar czasów dojazdu,
+  \item skala oceny stanu mieszkania,
+  \item dobór metod oraz implementacja AHP i~TOPSIS,
+  \item interpretacja wyników i~analiza wrażliwości.
+\end{itemize}
+
+\end{document}
