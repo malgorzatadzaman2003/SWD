@@ -477,62 +477,8 @@
   Portal te dane już ma, więc dla niego koszt wdrożenia jest niewielki.
 \end{frame}
 
-% ======================================================================
-\section{Organizacja pracy}
-
-% Każdy mówi jedno zdanie o swoim obszarze.
-\begin{frame}{Podział pracy}
-  \centering
-  \footnotesize
-  \begin{tabular}{@{}p{3.2cm}p{9.6cm}@{}}
-    \toprule
-    \textbf{Osoba} & \textbf{Wkład} \\
-    \midrule
-    Małgorzata Dżaman & model i~rdzeń prototypu: SAW, ograniczenia, Pareto,
-                        scenariusze i~reguły Walda, Hurwicza, Savage'a,
-                        pierwsze testy \\[3pt]
-    Maciej Sosnowski  & dane i~interfejs: oferty i~pomiar kryteriów, widoki
-                        Streamlit, analiza wrażliwości w~aplikacji,
-                        walidacja wyników \\[3pt]
-    Jerzy Czarnecki   & analiza problemu i~metody: karta problemu, AHP
-                        i~TOPSIS, architektura, dokumentacja i~prezentacja \\
-    \midrule
-    Wspólnie & wybór kryteriów i~metod, interpretacja wyników, obrona \\
-    \bottomrule
-  \end{tabular}
-\end{frame}
-
-% Mówi: Jerzy.
-\begin{frame}{GenAI i~człowiek a~system}
-  \begin{columns}[t,onlytextwidth]
-    \begin{column}{0.48\textwidth}
-      \textbf{GenAI w~projekcie}
-      \begin{itemize}\footnotesize
-        \item Claude, Gemini, ChatGPT: szkielet widoków Streamlit,
-              \LaTeX{}, korekta językowa,
-        \item wzory AHP i~TOPSIS sprawdzone z~wykładem i~ręcznie
-              na małych przykładach,
-        \item liczby w~raporcie pochodzą z~uruchomienia modelu, nie z~czatu,
-        \item testy wyłapały błąd, którego nikt nie zauważył w~kodzie.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \textbf{Człowiek a~system}
-      \begin{itemize}\footnotesize
-        \item model językowy przyspiesza pisanie, ale nie wie, czy
-              wynik ma sens; to musieliśmy sprawdzić sami,
-        \item tak samo Lokum: liczy ranking, ale nie widział
-              mieszkania,
-        \item najcenniejsza okazała się nie rekomendacja, tylko
-              informacja, \hl{jak bardzo jest pewna}.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
 \begin{frame}[standout]
-  Dziękujemy!\\[6pt]
-  {\normalsize Pytania? Pokażemy aplikację na żywo.}
+  Dziękujemy!
 \end{frame}
 
 \end{document}
