@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "lokum",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "--project", "/Users/yourekt/SWD", "streamlit", "run", "/Users/yourekt/SWD/app.py", "--server.headless", "true", "--server.port", "8501"],
+      "port": 8501
+    }
+  ]
+}

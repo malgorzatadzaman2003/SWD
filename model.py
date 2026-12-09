@@ -182,6 +182,26 @@ def weight_sensitivity(offers, budget, deadline, weights, criterion,
                 current=normalize_weights(weights)[criterion])
 
 
+def stable_interval(sensitivity, winner):
+    """Przedział wagi (na siatce), w którym dana oferta pozostaje zwycięzcą,
+    liczony wokół obecnej wagi. Zwraca None, gdy oferta nigdzie nie wygrywa."""
+    grid, winners = sensitivity['grid'], sensitivity['winners']
+    hits = [i for i, x in enumerate(winners) if x == winner]
+    if not hits:
+        return None
+    k = min(hits, key=lambda i: abs(grid[i] - sensitivity['current']))
+    lo = hi = k
+    while lo > 0 and winners[lo - 1] == winner:
+        lo -= 1
+    while hi < len(grid) - 1 and winners[hi + 1] == winner:
+        hi += 1
+    # Obecna waga może leżeć tuż poza punktem siatki; wtedy to ona jest granicą.
+    step, cur = grid[1] - grid[0], sensitivity['current']
+    low = cur if grid[lo] - step < cur < grid[lo] else grid[lo]
+    high = cur if grid[hi] < cur < grid[hi] + step else grid[hi]
+    return low, high
+
+
 # ------------------------------------------------------------
 # Decyzje w warunkach niepewności
 # ------------------------------------------------------------

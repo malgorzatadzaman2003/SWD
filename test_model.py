@@ -1,7 +1,8 @@
 import unittest
 from datetime import date
 from model import (rank, OFFERS, scenario_matrix, decision_rules, rejection_reasons,
-                   topsis, ahp_matrix, ahp_weights, sweep_weights, weight_sensitivity, load_offers)
+                   topsis, ahp_matrix, ahp_weights, sweep_weights, weight_sensitivity, load_offers,
+                   stable_interval)
 class TestModel(unittest.TestCase):
     def test_base(self):
         r=rank(OFFERS,3000,date(2027,2,1),[4,3,2,1]); self.assertEqual([x['id'] for x in r],['C','B','A','D']); self.assertFalse(r[-1]['pareto']); self.assertAlmostEqual(r[0]['score'],0.5383333333)
@@ -139,6 +140,13 @@ class TestSensitivity(unittest.TestCase):
     def test_demo_switches(self):
         s = weight_sensitivity(OFFERS, 3000, self.D, [4, 3, 2, 1], 0)
         self.assertEqual([(a, b) for _, a, b in s['switches']], [('C', 'B'), ('B', 'A')])
+
+    def test_stable_interval(self):
+        s = dict(grid=[0, .25, .5, .75, 1], winners=['C', 'C', 'B', 'B', 'A'], current=.6)
+        self.assertEqual(stable_interval(s, 'B'), (.5, .75))
+        self.assertEqual(stable_interval(dict(s, current=.45), 'B'), (.45, .75))
+        self.assertEqual(stable_interval(s, 'C'), (0, .25))
+        self.assertIsNone(stable_interval(s, 'D'))
 
     def test_csv(self):
         self.assertEqual(len(load_offers()), 6)
