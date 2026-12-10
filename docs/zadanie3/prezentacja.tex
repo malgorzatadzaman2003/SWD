@@ -410,39 +410,28 @@
 
 % Mówi: Jerzy.
 \begin{frame}{Wdrożenie SWD}
-  \begin{columns}[t,onlytextwidth]
-    \begin{column}{0.48\textwidth}
-      \textbf{Warunki i~integracja}
-      \begin{itemize}\footnotesize
-        \item najprościej: zakładka w~portalu z~ogłoszeniami; oferty
-              i~metraż są już w~bazie portalu,
-        \item dojazd z~API Jakdojade lub Google Maps,
-        \item wersja uczelniana: link w~serwisie dla kandydatów.
-      \end{itemize}
-      \textbf{Zmiany organizacyjne}
-      \begin{itemize}\footnotesize
-        \item portal: osoba odpowiedzialna za dane o~dojazdach i~kampusach,
-        \item uczelnia: narzędzie w~procesie przyjęć (biuro spraw
-              studenckich, informator dla kandydatów),
-        \item student zamiast filtrować oferty porównuje kryteria.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \textbf{Role}
-      \begin{itemize}\footnotesize
-        \item portal: dane ofert, utrzymanie, dojazdy,
-        \item uczelnia: promocja wśród studentów, lokalizacje kampusów,
-        \item student: preferencje i~ostateczna decyzja.
-      \end{itemize}
-      \textbf{Ryzyka}
-      \begin{itemize}\footnotesize
-        \item nieaktualne lub fałszywe ogłoszenia,
-        \item ślepe zaufanie do rankingu,
-        \item koszt API dojazdów przy dużym ruchu,
-        \item dane osobowe (budżet, adres uczelni) — RODO.
-      \end{itemize}
-    \end{column}
-  \end{columns}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}>{\bfseries}p{1.6cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{3.1cm}@{}}
+    \toprule
+    & \textbf{Integracja} & \textbf{Zmiana organizacyjna} & \textbf{Rola} \\
+    \midrule
+    Portal   & zakładka przy ogłoszeniach; oferty są już w~bazie, dojazd z~API Jakdojade lub Google Maps
+             & osoba odpowiedzialna za dane o~dojazdach i~kampusach
+             & dane ofert, utrzymanie \\
+    Uczelnia & link w~serwisie dla kandydatów
+             & narzędzie w~procesie przyjęć (biuro spraw studenckich, informator)
+             & promocja, lokalizacje kampusów \\
+    Student  & korzysta przez przeglądarkę
+             & zamiast filtrować oferty porównuje kryteria
+             & preferencje i~decyzja \\
+    \bottomrule
+  \end{tabular}
+
+  \bigskip
+  \small
+  \textbf{Ryzyka:} nieaktualne lub fałszywe ogłoszenia, ślepe zaufanie do
+  rankingu, koszt API dojazdów przy dużym ruchu.
 \end{frame}
 
 % Mówi: Jerzy. Bez wymyślonych kwot: mówimy o kategoriach i o tym, jak mierzyć.
