@@ -377,27 +377,32 @@
 \end{frame}
 
 % Mówi: Małgorzata.
-\begin{frame}{Ograniczenia i~kompromisy}
+\begin{frame}{Ograniczenia i~kompromisy projektowe}
   \begin{columns}[t,onlytextwidth]
     \begin{column}{0.48\textwidth}
-      \textbf{Świadome kompromisy}
+      \textbf{Kompromisy}
       \begin{itemize}\footnotesize
-        \item 4 kryteria zamiast wszystkich, które mają znaczenie,
-              bo 6 porównań AHP to tyle, ile użytkownik zniesie,
-        \item dane demonstracyjne zamiast scrapingu,
-        \item scenariusze bez prawdopodobieństw: nikt ich nie zna,
-        \item usunęliśmy kaucję (zwykle równa czynszowi)
-              i~współlokatorów (oferty to całe mieszkania).
+        \item kilka kryteriów zamiast wszystkich: każde kolejne to
+              więcej porównań AHP dla użytkownika,
+        \item AHP zamiast wpisywania wag: więcej pytań, ale łatwiejszych
+              i~ze sprawdzeniem spójności,
+        \item TOPSIS zamiast SAW: bez ręcznych progów użyteczności,
+              za to wynik zależy od zbioru ofert,
+        \item scenariusze bez prawdopodobieństw: nie wymagają danych,
+              których nie ma,
+        \item system doradza, nie wybiera: decyzja zostaje u~studenta.
       \end{itemize}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \textbf{Ograniczenia metod}
+      \textbf{Ograniczenia}
       \begin{itemize}\footnotesize
         \item niska cena może zrównoważyć w~wyniku bardzo długi dojazd,
-        \item TOPSIS zależy od zbioru ofert: nowa oferta może zmienić
-              kolejność pozostałych,
-        \item ocena stanu 1--5 ze zdjęć jest subiektywna,
-        \item dojazd mierzony tylko o~8:00.
+              stąd potrzeba ograniczeń twardych,
+        \item dodanie lub usunięcie oferty może zmienić kolejność
+              pozostałych,
+        \item okolica, hałas czy wynajmujący zostają poza modelem,
+        \item ocena stanu jest subiektywna,
+        \item wynik jest tak dobry jak dane z~ogłoszeń.
       \end{itemize}
     \end{column}
   \end{columns}
