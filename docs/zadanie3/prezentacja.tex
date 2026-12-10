@@ -374,7 +374,8 @@
   \end{tikzpicture}
 
   \medskip
-  \footnotesize Model nie zależy od interfejsu: testy sprawdzają go bez Streamlit.
+  \footnotesize SWD sterowany modelem, interaktywny, trzywarstwowy. Dane offline z~CSV,
+  model niezależny od interfejsu.
 \end{frame}
 
 % Mówi: Małgorzata.
@@ -416,10 +417,14 @@
         \item najprościej: zakładka w~portalu z~ogłoszeniami; oferty
               i~metraż są już w~bazie portalu,
         \item dojazd z~API Jakdojade lub Google Maps,
-        \item wersja uczelniana: link w~serwisie dla kandydatów,
-              adresy kampusów wpisane na stałe,
-        \item zmiana procesu: zamiast filtrować oferty, student
-              porównuje kryteria i~dostaje krótką listę.
+        \item wersja uczelniana: link w~serwisie dla kandydatów.
+      \end{itemize}
+      \textbf{Zmiany organizacyjne}
+      \begin{itemize}\footnotesize
+        \item portal: osoba odpowiedzialna za dane o~dojazdach i~kampusach,
+        \item uczelnia: narzędzie w~procesie przyjęć (biuro spraw
+              studenckich, informator dla kandydatów),
+        \item student zamiast filtrować oferty porównuje kryteria.
       \end{itemize}
     \end{column}
     \begin{column}{0.48\textwidth}
@@ -454,10 +459,16 @@
     \end{column}
     \begin{column}{0.32\textwidth}
       \textbf{Korzyści}
+
+      \footnotesize\textit{ekonomiczne}
       \begin{itemize}\footnotesize
-        \item portal: więcej kontaktów do ofert, dłuższe sesje,
-        \item student: mniej czasu na szukanie i~dojazdy,
-        \item uczelnia: mniej spóźnień, lepszy start nowych studentów.
+        \item portal: więcej transakcji i~kontaktów do ofert,
+        \item student: mniej zerwanych umów, niższe koszty dojazdu.
+      \end{itemize}
+      \textit{pozaekonomiczne}
+      \begin{itemize}\footnotesize
+        \item mniej czasu i~stresu przy szukaniu,
+        \item uczelnia: mniej spóźnień na poranne zajęcia.
       \end{itemize}
     \end{column}
     \begin{column}{0.32\textwidth}
