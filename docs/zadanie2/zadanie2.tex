@@ -474,8 +474,8 @@ odbiciem, a~wagi równe. Program daje ten sam wynik.
   \item \textbf{Spójność ocen AHP.} Przy $\mathrm{CR} \geq 0{,}1$ aplikacja
         prosi o~poprawienie ocen, zanim student zaufa wagom.
   \item \textbf{Skale użyteczności SAW.} Dojazd jest liczony względem
-        60 min, a~metraż względem 40 m$^2$. Te progi przyjęliśmy jako
-        „nie do przyjęcia” i~„wystarczająco” dla jednej osoby. TOPSIS ich nie
+        60 min, a~metraż względem 40 m$^2$. Dojazd od 60 min ma
+        użyteczność 0, metraż od 40 m$^2$ ma użyteczność 1. TOPSIS ich nie
         potrzebuje, co jest kolejnym powodem, by był metodą główną.
   \item \textbf{Scenariusze.} Wartości $+100$ zł i~$+15$ min odpowiadają
         typowej podwyżce opłat i~dojazdowi w~godzinach szczytu. Można je
@@ -549,7 +549,7 @@ wadze. Odporny wybór przy niepewności (Wald, Savage) to B.
 
 Wybór sprowadza się do pytania: czy 300 zł miesięcznie (3600 zł rocznie)
 jest warte 10 minut krótszego dojazdu w~każdą stronę, 5 m$^2$ więcej
-i~lepszego stanu? Przy obecnych preferencjach odpowiedź brzmi „prawie”.
+i~lepszego stanu? Przy obecnych preferencjach obie oferty mają niemal ten sam wynik.
 Rozsądne zachowanie to obejrzeć B i~C i~rozstrzygnąć na miejscu,
 a~A i~D odłożyć: A jest tania, ale 45 min dojazdu przegrywa przy każdej
 wadze dojazdu powyżej 12,5\%, D jest zdominowana przez B.
@@ -568,8 +568,9 @@ różnica jest mała.
   \item \textbf{Subiektywny stan.} Ocena 1--5 ze zdjęć jest niepewna.
         Dwie osoby mogą ocenić to samo mieszkanie różnie.
   \item \textbf{Niezależność kryteriów.} AHP, TOPSIS i~SAW zakładają, że
-        kryteria można kompensować. Bardzo długi dojazd może zostać
-        „wyrównany” niską ceną, choć dla studenta może być nie do przyjęcia.
+        kryteria można kompensować. Niska cena może zrównoważyć
+        w~wyniku bardzo długi dojazd, choć dla studenta może on być nie do
+        przyjęcia.
         Wtedy lepiej dodać ograniczenie twarde (np. dojazd $\leq$ 40 min).
   \item \textbf{Zależność od zbioru ofert w~TOPSIS.} Ideał i~antyideał
         wyznaczają oferty dopuszczalne, więc dodanie lub usunięcie oferty
