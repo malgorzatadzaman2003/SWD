@@ -500,10 +500,20 @@ else:
 
 st.subheader("8. Analiza decyzji w warunkach niepewności")
 st.caption("Hipotetyczne zmiany wspólne dla ofert; bez przypisywania prawdopodobieństw. Koszt i czas nie spadają poniżej zera.")
+st.caption("Wartości w tabeli można edytować, a scenariusze dodawać i usuwać.")
 sc = pd.DataFrame([{"Scenariusz": k, "Zmiana kosztu [zł]": v[0], "Zmiana dojazdu [min]": v[1]} for k,v in SCENARIOS.items()])
-st.dataframe(sc, hide_index=True)
+sc = st.data_editor(sc, hide_index=True, num_rows="dynamic", key="scenarios",
+    column_config={
+        "Scenariusz": st.column_config.TextColumn("Scenariusz", required=True),
+        "Zmiana kosztu [zł]": st.column_config.NumberColumn("Zmiana kosztu [zł]", step=10, required=True),
+        "Zmiana dojazdu [min]": st.column_config.NumberColumn("Zmiana dojazdu [min]", step=1, required=True)})
+sc = sc.dropna()
+if sc.empty or sc["Scenariusz"].duplicated().any():
+    st.error("Podaj co najmniej jeden scenariusz o unikalnej nazwie.")
+    st.stop()
+scenarios = {r["Scenariusz"]: (r["Zmiana kosztu [zł]"], r["Zmiana dojazdu [min]"]) for _, r in sc.iterrows()}
 alpha = st.slider("Współczynnik optymizmu α (Hurwicz)", 0.0, 1.0, 0.5, 0.05)
-matrix = scenario_matrix(offers, b, d, w, method=method)
+matrix = scenario_matrix(offers, b, d, w, scenarios, method=method)
 st.write("Do analizy dopuszczamy wyłącznie oferty spełniające ograniczenia we wszystkich stanach.")
 excluded = [o['id'] for o in offers if o['id'] not in matrix]
 st.write("Poza rankingiem odpornym: " + (", ".join(excluded) or "brak"))
